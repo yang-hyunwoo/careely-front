@@ -1,5 +1,5 @@
 import { Text, TextInput, View } from 'react-native';
-import { authStyles as styles } from './authStyles';
+import { authColors, authStyles as styles } from './authStyles';
 
 export function AuthInput({
   label,
@@ -23,7 +23,7 @@ export function AuthInput({
         style={styles.input}
         accessibilityLabel={label}
         placeholder={placeholder}
-        placeholderTextColor="#8190aa"
+        placeholderTextColor={authColors.muted}
         value={value}
         onChangeText={onChangeText}
         secureTextEntry={password}
