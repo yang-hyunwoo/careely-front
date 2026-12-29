@@ -3,6 +3,7 @@ import { Link, router } from 'expo-router';
 import { Text, View } from 'react-native';
 import { loginApp } from '@/lib/auth/appSession';
 import { AuthInput } from './AuthInput';
+import { AuthError } from './AuthError';
 import { PrimaryButton } from './PrimaryButton';
 import { authStyles as styles } from './authStyles';
 
@@ -48,11 +49,7 @@ export function LoginForm() {
         password
         placeholder="비밀번호를 입력하세요"
       />
-      {error ? (
-        <Text style={styles.error} accessibilityRole="alert">
-          {error}
-        </Text>
-      ) : null}
+      <AuthError message={error} />
       <PrimaryButton
         title="로그인"
         onPress={() => void submit()}

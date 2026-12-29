@@ -14,14 +14,17 @@ function unauthorized() {
 }
 
 function installSharedLock() {
-  let pending = Promise.resolve();
+  const locks = new Map();
   Object.defineProperty(globalThis, 'navigator', {
     configurable: true,
     value: {
       locks: {
-        request(_name, _options, callback) {
-          const next = pending.then(callback);
-          pending = next.catch(() => undefined);
+        request(name, _options, callback) {
+          const next = (locks.get(name) ?? Promise.resolve()).then(callback);
+          locks.set(
+            name,
+            next.catch(() => undefined),
+          );
           return next;
         },
       },
@@ -29,8 +32,45 @@ function installSharedLock() {
   });
 }
 
+test('진행 중인 복구 응답이 새 로그인 쿠키를 덮어쓰지 않는다', async (t) => {
+  installSharedLock();
+  useWebSession.setState(useWebSession.getInitialState(), true);
+  const refreshStarted = Promise.withResolvers();
+  const finishRefresh = Promise.withResolvers();
+  const calls = [];
+  let cookie = 'old-session';
+  t.mock.method(globalThis, 'fetch', async (path) => {
+    if (path === '/api/auth/csrf') return success({ token: 'csrf', headerName: 'X-XSRF-TOKEN' });
+    if (path === '/api/auth/web/refresh') {
+      calls.push('refresh started');
+      refreshStarted.resolve();
+      await finishRefresh.promise;
+      cookie = 'rotated-old-session';
+      calls.push('refresh cookie saved');
+      return success({ accessToken: 'old-access', tokenType: 'Bearer' });
+    }
+    assert.equal(path, '/api/auth/web/login');
+    calls.push('login cookie saved');
+    cookie = 'new-session';
+    return success({ accessToken: 'new-access', tokenType: 'Bearer' });
+  });
+
+  const session = await import('../web/src/lib/auth/webSession.ts?tab=overlap');
+  const restoring = session.restoreWebSession();
+  await refreshStarted.promise;
+  const login = session.loginWeb({ email: 'user@example.com', password: 'password' });
+  await new Promise(setImmediate);
+  finishRefresh.resolve();
+  await Promise.all([restoring, login]);
+
+  assert.deepEqual(calls, ['refresh started', 'refresh cookie saved', 'login cookie saved']);
+  assert.equal(cookie, 'new-session');
+  assert.equal(useWebSession.getState().accessToken, 'new-access');
+});
+
 test('두 웹 탭의 Refresh Token 회전을 직렬화한다', async () => {
   installSharedLock();
+  useWebSession.setState(useWebSession.getInitialState(), true);
   const originalFetch = globalThis.fetch;
   let cookie = 'refresh-0';
   let rotations = 0;

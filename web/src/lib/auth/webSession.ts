@@ -1,7 +1,7 @@
 import { apiRequest } from '../api/client';
 import { ApiError } from '../api/apiResponse';
 import type { LoginRequestDto, WebTokenDto } from './webSessionDto';
-import { withWebRefreshLock } from './webRefreshLock';
+import { withWebSessionCookieLock } from './webRefreshLock';
 import { useWebSession } from './webSessionStore';
 
 let refreshPromise: Promise<string> | null = null;
@@ -16,18 +16,20 @@ async function csrfHeader(): Promise<Record<string, string>> {
 }
 
 export async function loginWeb(request: LoginRequestDto): Promise<void> {
-  const token = await apiRequest<WebTokenDto>('/api/auth/web/login', {
-    method: 'POST',
-    headers: await csrfHeader(),
-    body: JSON.stringify(request),
+  await withWebSessionCookieLock(async () => {
+    const token = await apiRequest<WebTokenDto>('/api/auth/web/login', {
+      method: 'POST',
+      headers: await csrfHeader(),
+      body: JSON.stringify(request),
+    });
+    useWebSession.setState((state) => ({
+      accessToken: token.accessToken,
+      expired: false,
+      restoring: false,
+      restoreError: null,
+      revision: state.revision + 1,
+    }));
   });
-  useWebSession.setState((state) => ({
-    accessToken: token.accessToken,
-    expired: false,
-    restoring: false,
-    restoreError: null,
-    revision: state.revision + 1,
-  }));
 }
 
 export function restoreWebSession(): Promise<void> {
@@ -60,7 +62,10 @@ export function refreshWeb(): Promise<string> {
   if (useWebSession.getState().expired) return Promise.reject(new Error('다시 로그인해 주세요.'));
   if (!refreshPromise) {
     const currentRevision = useWebSession.getState().revision;
-    refreshPromise = withWebRefreshLock(async () => {
+    refreshPromise = withWebSessionCookieLock(async () => {
+      if (currentRevision !== useWebSession.getState().revision) {
+        throw new Error('인증 상태가 변경됐습니다.');
+      }
       try {
         const token = await apiRequest<WebTokenDto>('/api/auth/web/refresh', {
           method: 'POST',

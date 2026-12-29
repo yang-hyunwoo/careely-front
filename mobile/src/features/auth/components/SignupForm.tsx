@@ -3,6 +3,7 @@ import { Link } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { registerAccount } from '../api/signupApi';
 import { AuthInput } from './AuthInput';
+import { AuthError } from './AuthError';
 import { PrimaryButton } from './PrimaryButton';
 import { authStyles as styles } from './authStyles';
 
@@ -93,11 +94,7 @@ export function SignupForm() {
         현재 필수 약관 버전이 없어 가입 요청은 서버에서 거절될 수 있습니다. 서버의 응답을 아래에
         표시합니다.
       </Text>
-      {error ? (
-        <Text style={styles.error} accessibilityRole="alert">
-          {error}
-        </Text>
-      ) : null}
+      <AuthError message={error} />
       <PrimaryButton
         title="가입 요청하기"
         onPress={() => void submit()}
