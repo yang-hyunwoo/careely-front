@@ -1,0 +1,69 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { useState, type FormEvent } from 'react';
+import { loginWeb } from '@/lib/auth/webSession';
+import { AuthField } from './AuthField';
+import styles from './auth.module.css';
+
+export function LoginForm() {
+  const router = useRouter();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [pending, setPending] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    setError('');
+    setPending(true);
+    try {
+      await loginWeb({ email: email.trim(), password });
+      router.replace('/');
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : '로그인에 실패했습니다. 다시 시도해 주세요.',
+      );
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <>
+      <form className={styles.form} onSubmit={submit}>
+        <AuthField
+          label="이메일"
+          name="email"
+          type="email"
+          placeholder="이메일을 입력하세요"
+          autoComplete="email"
+          value={email}
+          onChange={setEmail}
+        />
+        <AuthField
+          label="비밀번호"
+          name="password"
+          type="password"
+          placeholder="비밀번호를 입력하세요"
+          autoComplete="current-password"
+          value={password}
+          onChange={setPassword}
+        />
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        )}
+        <button className={styles.primary} type="submit" disabled={pending}>
+          {pending ? '로그인 중...' : '로그인'}
+        </button>
+      </form>
+      <p className={styles.footer}>
+        처음이신가요?<Link href="/signup">회원가입</Link>
+      </p>
+    </>
+  );
+}

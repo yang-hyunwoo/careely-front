@@ -42,3 +42,12 @@ h1 {
   margin-top: 32px;
   color: #64748b;
 }
+.home-links {
+  display: flex;
+  gap: 16px;
+  margin-top: 16px;
+}
+.home-links a {
+  color: #625ff3;
+  font-weight: 700;
+}
