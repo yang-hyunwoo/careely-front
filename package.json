@@ -4,6 +4,7 @@
   "description": "AI 이력서 기반 면접 연습 서비스의 사용자 웹과 Android 앱입니다.",
   "private": true,
   "scripts": {
+    "test": "node --import tsx --test tests/*.test.mjs",
     "format": "prettier --write \"web/src/**/*.{ts,tsx,css}\" web/next.config.ts \"mobile/**/*.{ts,tsx}\"",
     "format:check": "prettier --check \"web/src/**/*.{ts,tsx,css}\" web/next.config.ts \"mobile/**/*.{ts,tsx}\""
   },
@@ -19,6 +20,7 @@
   },
   "homepage": "https://github.com/yang-hyunwoo/careely-front#readme",
   "devDependencies": {
-    "prettier": "^3.10.3"
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16"
   }
 }
