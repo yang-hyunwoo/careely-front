@@ -1,0 +1,160 @@
+.page {
+  --auth-accent: #5148d7;
+  --auth-ink: #111a30;
+  --auth-muted: #52617a;
+  --auth-border: #d5ddea;
+  --auth-canvas: #f5f7fb;
+  min-height: 100dvh;
+  padding: clamp(28px, 7vh, 72px) 24px 48px;
+  background: var(--auth-canvas);
+}
+
+.brand {
+  display: block;
+  max-width: 560px;
+  margin: 0 auto 20px;
+  color: var(--auth-accent);
+  font-size: 30px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.card {
+  width: min(100%, 560px);
+  margin: 0 auto;
+  padding: 40px clamp(24px, 6vw, 48px);
+  border: 1px solid var(--auth-border);
+  border-radius: 22px;
+  background: #fff;
+}
+
+.card h1 {
+  margin: 0;
+  color: var(--auth-ink);
+  font-size: 32px;
+}
+
+.description {
+  margin: 10px 0 32px;
+  color: var(--auth-muted);
+  line-height: 1.6;
+}
+
+.form {
+  display: grid;
+  gap: 20px;
+}
+
+.field {
+  display: grid;
+  gap: 10px;
+  color: var(--auth-ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.field input {
+  width: 100%;
+  height: 54px;
+  padding: 0 16px;
+  border: 1px solid var(--auth-border);
+  border-radius: 10px;
+  background: var(--auth-canvas);
+  color: var(--auth-ink);
+  font: inherit;
+  font-weight: 400;
+}
+
+.field input::placeholder {
+  color: var(--auth-muted);
+  opacity: 1;
+}
+
+.page :is(input, button, a):focus-visible {
+  outline: 3px solid var(--auth-accent);
+  outline-offset: 2px;
+}
+
+.primary {
+  min-height: 54px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--auth-accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primary:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.error {
+  margin: 0;
+  color: #b42318;
+  font-size: 14px;
+}
+
+.notice {
+  margin: 0;
+  padding: 16px;
+  border-radius: 10px;
+  background: #eef1ff;
+  color: #354161;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.agreements {
+  display: grid;
+  gap: 12px;
+  margin: 4px 0;
+  color: #354161;
+  font-size: 14px;
+}
+
+.agreements label {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 10px;
+}
+
+.agreements input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--auth-accent);
+}
+
+.footer {
+  margin: 28px 0 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--auth-border);
+  color: var(--auth-muted);
+  text-align: center;
+  font-size: 14px;
+}
+
+.footer a {
+  margin-left: 16px;
+  color: var(--auth-accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (max-width: 600px) {
+  .page {
+    padding: 32px 16px;
+  }
+  .brand {
+    font-size: 26px;
+  }
+  .card {
+    padding: 32px 24px 40px;
+  }
+  .card h1 {
+    font-size: 26px;
+  }
+}

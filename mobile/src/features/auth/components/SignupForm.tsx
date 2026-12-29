@@ -1,0 +1,112 @@
+import { useState } from 'react';
+import { Link } from 'expo-router';
+import { Pressable, Text, View } from 'react-native';
+import { registerAccount } from '../api/signupApi';
+import { AuthInput } from './AuthInput';
+import { AuthError } from './AuthError';
+import { PrimaryButton } from './PrimaryButton';
+import { authStyles as styles } from './authStyles';
+
+export function SignupForm() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmation, setConfirmation] = useState('');
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const [created, setCreated] = useState(false);
+
+  async function submit() {
+    if (pending) return;
+    if (!email.trim() || !email.includes('@')) {
+      setError('올바른 이메일을 입력해 주세요.');
+      return;
+    }
+    if (password.length < 8 || password.length > 128 || password !== confirmation) {
+      setError('비밀번호는 8~128자로 입력하고 확인 값과 일치시켜 주세요.');
+      return;
+    }
+    if (!ageConfirmed) {
+      setError('만 14세 이상인지 확인해 주세요.');
+      return;
+    }
+    setError('');
+    setPending(true);
+    try {
+      await registerAccount({
+        email: email.trim(),
+        password,
+        passwordConfirmation: confirmation,
+        consents: [],
+      });
+      setCreated(true);
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : '가입 요청에 실패했습니다. 다시 시도해 주세요.',
+      );
+    } finally {
+      setPending(false);
+    }
+  }
+
+  if (created) {
+    return (
+      <Text style={styles.notice} accessibilityRole="alert">
+        가입 요청이 접수되었습니다. 로그인해 주세요.
+      </Text>
+    );
+  }
+
+  return (
+    <View style={styles.form}>
+      <AuthInput
+        label="이메일"
+        value={email}
+        onChangeText={setEmail}
+        email
+        placeholder="이메일을 입력하세요"
+      />
+      <AuthInput
+        label="비밀번호"
+        value={password}
+        onChangeText={setPassword}
+        password
+        placeholder="비밀번호를 입력하세요"
+      />
+      <AuthInput
+        label="비밀번호 확인"
+        value={confirmation}
+        onChangeText={setConfirmation}
+        password
+        placeholder="비밀번호를 다시 입력하세요"
+      />
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: ageConfirmed }}
+        onPress={() => setAgeConfirmed(!ageConfirmed)}
+      >
+        <Text style={styles.agreement}>{ageConfirmed ? '☑' : '☐'} 만 14세 이상입니다 (필수)</Text>
+      </Pressable>
+      <Text style={styles.agreement}>
+        이용약관·개인정보처리방침 문서와 버전은 관리자 작업 후 제공될 예정입니다.
+      </Text>
+      <Text style={styles.notice}>
+        현재 필수 약관 버전이 없어 가입 요청은 서버에서 거절될 수 있습니다. 서버의 응답을 아래에
+        표시합니다.
+      </Text>
+      <AuthError message={error} />
+      <PrimaryButton
+        title="가입 요청하기"
+        onPress={() => void submit()}
+        disabled={pending}
+        busy={pending}
+      />
+      <View style={styles.footer}>
+        <Text style={styles.muted}>이미 계정이 있나요?</Text>
+        <Link href="/login" style={styles.link}>
+          로그인
+        </Link>
+      </View>
+    </View>
+  );
+}

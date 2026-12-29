@@ -2,36 +2,81 @@ import { apiRequest } from '../api/client';
 import { ApiError } from '../api/apiResponse';
 import { tokenStorage } from './tokenStorage';
 import type { AppTokenDto, LoginRequestDto } from './appSessionDto';
+import { useAppSession } from './appSessionStore';
 
-let accessToken: string | null = null;
-let revision = 0;
 let refreshPromise: Promise<string> | null = null;
+let restorePromise: Promise<void> | null = null;
+class MissingRefreshTokenError extends Error {}
 
 export async function loginApp(request: LoginRequestDto): Promise<void> {
   const tokens = await apiRequest<AppTokenDto>('/api/auth/app/login', {
     method: 'POST',
     body: JSON.stringify(request),
   });
-  const currentRevision = ++revision;
-  accessToken = null;
+  useAppSession.setState((state) => ({ revision: state.revision + 1, accessToken: null }));
+  const currentRevision = useAppSession.getState().revision;
   await tokenStorage.setRefreshToken(tokens.refreshToken);
-  if (revision === currentRevision) accessToken = tokens.accessToken;
+  if (useAppSession.getState().revision === currentRevision) {
+    useAppSession.setState({
+      accessToken: tokens.accessToken,
+      restoring: false,
+      restoreError: null,
+    });
+  }
+}
+
+export function restoreAppSession(): Promise<void> {
+  if (useAppSession.getState().accessToken) {
+    useAppSession.setState({ restoring: false, restoreError: null });
+    return Promise.resolve();
+  }
+  if (!restorePromise) {
+    const currentRevision = useAppSession.getState().revision;
+    useAppSession.setState({ restoring: true, restoreError: null });
+    restorePromise = refreshApp()
+      .then(() => undefined)
+      .catch((error: unknown) => {
+        if (currentRevision !== useAppSession.getState().revision) return;
+        if (error instanceof MissingRefreshTokenError) return;
+        useAppSession.setState({
+          restoreError: error instanceof Error ? error.message : '세션을 확인하지 못했습니다.',
+        });
+      })
+      .finally(() => {
+        useAppSession.setState({ restoring: false });
+        restorePromise = null;
+      });
+  }
+  return restorePromise;
 }
 
 export function refreshApp(): Promise<string> {
   if (!refreshPromise) {
-    const currentRevision = revision;
+    const currentRevision = useAppSession.getState().revision;
     refreshPromise = (async () => {
       const refreshToken = await tokenStorage.getRefreshToken();
-      if (!refreshToken) throw new Error('로그인이 필요합니다.');
+      if (useAppSession.getState().revision !== currentRevision)
+        throw new Error('인증 상태가 변경됐습니다.');
+      if (!refreshToken) throw new MissingRefreshTokenError('로그인이 필요합니다.');
       const tokens = await apiRequest<AppTokenDto>('/api/auth/app/refresh', {
         method: 'POST',
         body: JSON.stringify({ refreshToken }),
+      }).catch(async (error: unknown) => {
+        if (
+          error instanceof ApiError &&
+          error.status === 401 &&
+          useAppSession.getState().revision === currentRevision
+        ) {
+          await clearAppSession();
+        }
+        throw error;
       });
-      if (revision !== currentRevision) throw new Error('인증 상태가 변경됐습니다.');
+      if (useAppSession.getState().revision !== currentRevision)
+        throw new Error('인증 상태가 변경됐습니다.');
       await tokenStorage.setRefreshToken(tokens.refreshToken);
-      if (revision !== currentRevision) throw new Error('인증 상태가 변경됐습니다.');
-      accessToken = tokens.accessToken;
+      if (useAppSession.getState().revision !== currentRevision)
+        throw new Error('인증 상태가 변경됐습니다.');
+      useAppSession.setState({ accessToken: tokens.accessToken });
       return tokens.accessToken;
     })().finally(() => {
       refreshPromise = null;
@@ -41,12 +86,16 @@ export function refreshApp(): Promise<string> {
 }
 
 export function getAppAccessToken(): string | null {
-  return accessToken;
+  return useAppSession.getState().accessToken;
 }
 
 export async function clearAppSession(): Promise<void> {
-  revision++;
-  accessToken = null;
+  useAppSession.setState((state) => ({
+    revision: state.revision + 1,
+    accessToken: null,
+    restoring: false,
+    restoreError: null,
+  }));
   await tokenStorage.deleteRefreshToken();
 }
 
@@ -54,8 +103,8 @@ export async function authenticatedAppRequest<T>(
   path: `/api/${string}`,
   options: RequestInit = {},
 ): Promise<T> {
-  const currentRevision = revision;
-  const token = accessToken ?? (await refreshApp());
+  const currentRevision = useAppSession.getState().revision;
+  const token = useAppSession.getState().accessToken ?? (await refreshApp());
   const request = (access: string) => {
     const headers = new Headers(options.headers);
     headers.set('Authorization', `Bearer ${access}`);
@@ -66,18 +115,26 @@ export async function authenticatedAppRequest<T>(
   };
   try {
     const result = await request(token);
-    if (revision !== currentRevision) throw new Error('인증 상태가 변경됐습니다.');
+    if (useAppSession.getState().revision !== currentRevision)
+      throw new Error('인증 상태가 변경됐습니다.');
     return result;
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 401) throw error;
-    if (revision !== currentRevision) throw new Error('인증 상태가 변경됐습니다.');
+    if (useAppSession.getState().revision !== currentRevision)
+      throw new Error('인증 상태가 변경됐습니다.');
     try {
-      const nextToken = accessToken && accessToken !== token ? accessToken : await refreshApp();
+      const latestToken = useAppSession.getState().accessToken;
+      const nextToken = latestToken && latestToken !== token ? latestToken : await refreshApp();
       const result = await request(nextToken);
-      if (revision !== currentRevision) throw new Error('인증 상태가 변경됐습니다.');
+      if (useAppSession.getState().revision !== currentRevision)
+        throw new Error('인증 상태가 변경됐습니다.');
       return result;
     } catch (retryError) {
-      if (retryError instanceof ApiError && retryError.status === 401) {
+      if (
+        retryError instanceof ApiError &&
+        retryError.status === 401 &&
+        useAppSession.getState().revision === currentRevision
+      ) {
         await clearAppSession();
       }
       throw retryError;
