@@ -1,10 +1,19 @@
 import { Link } from 'expo-router';
+import { useEffect } from 'react';
+import { restoreAppSession } from '@/lib/auth/appSession';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { StyleSheet, Text, View } from 'react-native';
-import { getAppAccessToken } from '@/lib/auth/appSession';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useAppSession } from '@/lib/auth/appSessionStore';
 
 export default function HomeScreen() {
-  const signedIn = Boolean(getAppAccessToken());
+  const signedIn = useAppSession((state) => Boolean(state.accessToken));
+  const restoring = useAppSession((state) => state.restoring);
+  const error = useAppSession((state) => state.restoreError);
+
+  useEffect(() => {
+    void restoreAppSession();
+  }, []);
+
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.content}>
@@ -17,12 +26,25 @@ export default function HomeScreen() {
           <Text style={styles.sampleLabel}>샘플 질문</Text>
           <Text style={styles.sampleText}>프로젝트에서 어려웠던 문제를 어떻게 해결했나요?</Text>
         </View>
-        {signedIn ? (
+        {restoring ? (
+          <View accessible accessibilityLabel="로그인 상태 확인 중">
+            <View style={styles.skeleton} />
+            <View style={styles.skeleton} />
+          </View>
+        ) : signedIn ? (
           <Text style={styles.signedIn}>
             로그인되었습니다. 면접 연습을 이어서 시작할 수 있습니다.
           </Text>
         ) : (
           <>
+            {error && (
+              <>
+                <Text accessibilityRole="alert">{error}</Text>
+                <Pressable accessibilityRole="button" onPress={() => void restoreAppSession()}>
+                  <Text style={styles.signup}>다시 시도</Text>
+                </Pressable>
+              </>
+            )}
             <Link href="/login" style={styles.login}>
               로그인
             </Link>
@@ -62,5 +84,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   signup: { color: '#625ff3', fontSize: 15, fontWeight: '700', textAlign: 'center', padding: 18 },
+  skeleton: { height: 52, borderRadius: 10, backgroundColor: '#eef1ff', marginBottom: 4 },
   signedIn: { color: '#354161', fontSize: 15, lineHeight: 24 },
 });
