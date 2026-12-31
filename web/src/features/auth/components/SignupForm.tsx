@@ -8,6 +8,7 @@ import styles from './auth.module.css';
 
 export function SignupForm() {
   const [email, setEmail] = useState('');
+  const [nickname, setNickname] = useState('');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [ageConfirmed, setAgeConfirmed] = useState(false);
@@ -18,6 +19,11 @@ export function SignupForm() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
+    const normalizedNickname = nickname.trim();
+    if (normalizedNickname.length < 2 || normalizedNickname.length > 20) {
+      setError('닉네임은 2~20자로 입력해 주세요.');
+      return;
+    }
     if (password.length < 8 || password.length > 128 || password !== confirmation) {
       setError('비밀번호는 8~128자로 입력하고 확인 값과 일치시켜 주세요.');
       return;
@@ -31,6 +37,7 @@ export function SignupForm() {
     try {
       await registerAccount({
         email: email.trim(),
+        nickname: normalizedNickname,
         password,
         passwordConfirmation: confirmation,
         consents: [],
@@ -64,6 +71,15 @@ export function SignupForm() {
           autoComplete="email"
           value={email}
           onChange={setEmail}
+        />
+        <AuthField
+          label="닉네임 (필수)"
+          name="nickname"
+          type="text"
+          placeholder="닉네임을 입력하세요"
+          autoComplete="nickname"
+          value={nickname}
+          onChange={setNickname}
         />
         <AuthField
           label="비밀번호"

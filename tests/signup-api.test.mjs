@@ -5,6 +5,7 @@ import { registerAccount as registerApp } from '../mobile/src/features/auth/api/
 
 const request = {
   email: 'user@example.com',
+  nickname: '면접연습생',
   password: 'password123',
   passwordConfirmation: 'password123',
   consents: [],
@@ -32,7 +33,7 @@ for (const [platform, register, expectedPath] of [
       );
     };
     try {
-      await assert.rejects(register(request), {
+      await assert.rejects(register({ ...request, nickname: '\u00a0면접연습생\ufeff' }), {
         message: '필수 약관 버전이 없습니다.',
         status: 400,
       });
