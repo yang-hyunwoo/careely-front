@@ -33,7 +33,7 @@ for (const [platform, register, expectedPath] of [
       );
     };
     try {
-      await assert.rejects(register(request), {
+      await assert.rejects(register({ ...request, nickname: '\u00a0면접연습생\ufeff' }), {
         message: '필수 약관 버전이 없습니다.',
         status: 400,
       });
