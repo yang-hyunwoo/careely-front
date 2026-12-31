@@ -5,6 +5,7 @@ import { registerAccount as registerApp } from '../mobile/src/features/auth/api/
 
 const request = {
   email: 'user@example.com',
+  nickname: '면접연습생',
   password: 'password123',
   passwordConfirmation: 'password123',
   consents: [],

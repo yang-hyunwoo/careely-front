@@ -9,6 +9,7 @@ import { authStyles as styles } from './authStyles';
 
 export function SignupForm() {
   const [email, setEmail] = useState('');
+  const [nickname, setNickname] = useState('');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [ageConfirmed, setAgeConfirmed] = useState(false);
@@ -20,6 +21,11 @@ export function SignupForm() {
     if (pending) return;
     if (!email.trim() || !email.includes('@')) {
       setError('올바른 이메일을 입력해 주세요.');
+      return;
+    }
+    const normalizedNickname = nickname.trim();
+    if (normalizedNickname.length < 2 || normalizedNickname.length > 20) {
+      setError('닉네임은 2~20자로 입력해 주세요.');
       return;
     }
     if (password.length < 8 || password.length > 128 || password !== confirmation) {
@@ -35,6 +41,7 @@ export function SignupForm() {
     try {
       await registerAccount({
         email: email.trim(),
+        nickname: normalizedNickname,
         password,
         passwordConfirmation: confirmation,
         consents: [],
@@ -65,6 +72,12 @@ export function SignupForm() {
         onChangeText={setEmail}
         email
         placeholder="이메일을 입력하세요"
+      />
+      <AuthInput
+        label="닉네임 (필수)"
+        value={nickname}
+        onChangeText={setNickname}
+        placeholder="닉네임을 입력하세요"
       />
       <AuthInput
         label="비밀번호"

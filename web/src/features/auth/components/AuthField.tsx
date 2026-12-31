@@ -3,7 +3,7 @@ import styles from './auth.module.css';
 type AuthFieldProps = {
   label: string;
   name: string;
-  type: 'email' | 'password';
+  type: 'email' | 'password' | 'text';
   placeholder: string;
   autoComplete: string;
   value?: string;
