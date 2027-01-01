@@ -19,15 +19,6 @@ export function useRegistrationConsents() {
     const controller = new AbortController();
     getRegistrationConsents(controller.signal)
       .then((current) => {
-        const currentTypes = new Set(current.map(({ type }) => type));
-        if (
-          current.length !== Object.keys(consentTitles).length ||
-          !Object.keys(consentTitles).every((type) =>
-            currentTypes.has(type as RegistrationConsent['type']),
-          )
-        ) {
-          throw new Error('필수 동의 항목이 누락되었습니다.');
-        }
         if (!controller.signal.aborted) setDocuments(current);
       })
       .catch(() => {
