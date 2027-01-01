@@ -59,7 +59,10 @@ export function SignupForm() {
   if (created) {
     return (
       <Text style={styles.notice} accessibilityRole="alert">
-        가입 요청이 접수되었습니다. 로그인해 주세요.
+        가입 요청이 접수되었습니다.{' '}
+        <Link href="/login" style={styles.link}>
+          로그인하기
+        </Link>
       </Text>
     );
   }
@@ -93,29 +96,32 @@ export function SignupForm() {
         password
         placeholder="비밀번호를 다시 입력하세요"
       />
-      <Pressable
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: ageConfirmed }}
-        onPress={() => setAgeConfirmed(!ageConfirmed)}
-      >
-        <Text style={styles.agreement}>{ageConfirmed ? '☑' : '☐'} 만 14세 이상입니다 (필수)</Text>
-      </Pressable>
-      <Text style={styles.agreement}>
-        이용약관·개인정보처리방침 문서와 버전은 관리자 작업 후 제공될 예정입니다.
-      </Text>
-      <Text style={styles.notice}>
-        현재 필수 약관 버전이 없어 가입 요청은 서버에서 거절될 수 있습니다. 서버의 응답을 아래에
-        표시합니다.
-      </Text>
+      <View style={styles.agreementGroup}>
+        <Pressable
+          style={({ pressed }) => [styles.checkboxRow, pressed && styles.checkboxPressed]}
+          accessibilityRole="checkbox"
+          accessibilityLabel="만 14세 이상입니다 (필수)"
+          accessibilityState={{ checked: ageConfirmed }}
+          onPress={() => setAgeConfirmed((checked) => !checked)}
+        >
+          <View style={[styles.checkbox, ageConfirmed && styles.checkboxChecked]}>
+            {ageConfirmed && <View style={styles.checkmark} />}
+          </View>
+          <Text style={[styles.agreement, styles.checkboxLabel]}>만 14세 이상입니다 (필수)</Text>
+        </Pressable>
+        <Text style={styles.agreementHint}>
+          이용약관과 개인정보처리방침이 아직 게시되지 않아 가입이 제한될 수 있습니다.
+        </Text>
+      </View>
       <AuthError message={error} />
       <PrimaryButton
-        title="가입 요청하기"
+        title="회원가입"
         onPress={() => void submit()}
         disabled={pending}
         busy={pending}
       />
       <View style={styles.footer}>
-        <Text style={styles.muted}>이미 계정이 있나요?</Text>
+        <Text style={styles.muted}>이미 계정이 있으신가요?</Text>
         <Link href="/login" style={styles.link}>
           로그인
         </Link>

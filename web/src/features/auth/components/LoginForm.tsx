@@ -49,9 +49,14 @@ export function LoginForm() {
           type="password"
           placeholder="비밀번호를 입력하세요"
           autoComplete="current-password"
+          allowReveal
           value={password}
           onChange={setPassword}
         />
+        <label className={styles.rememberLogin}>
+          <input type="checkbox" disabled />
+          로그인 상태 유지
+        </label>
         {error && (
           <p className={styles.error} role="alert">
             {error}
@@ -61,9 +66,15 @@ export function LoginForm() {
           {pending ? '로그인 중...' : '로그인'}
         </button>
       </form>
-      <p className={styles.footer}>
-        처음이신가요?<Link href="/signup">회원가입</Link>
-      </p>
+      <nav className={styles.loginLinks} aria-label="계정 메뉴">
+        <button type="button" disabled>
+          아이디 찾기
+        </button>
+        <button type="button" disabled>
+          비밀번호 찾기
+        </button>
+        <Link href="/signup">회원가입</Link>
+      </nav>
     </>
   );
 }

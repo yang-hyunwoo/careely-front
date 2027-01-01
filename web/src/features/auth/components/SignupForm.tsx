@@ -108,23 +108,19 @@ export function SignupForm() {
             />{' '}
             만 14세 이상입니다 (필수)
           </label>
-          <p>이용약관·개인정보처리방침 문서와 버전은 관리자 작업 후 제공될 예정입니다.</p>
+          <p>이용약관과 개인정보처리방침이 아직 게시되지 않아 가입이 제한될 수 있습니다.</p>
         </div>
-        <p className={styles.notice}>
-          현재 필수 약관 버전이 없어 가입 요청은 서버에서 거절될 수 있습니다. 서버의 응답을 아래에
-          표시합니다.
-        </p>
         {error && (
           <p className={styles.error} role="alert">
             {error}
           </p>
         )}
         <button className={styles.primary} type="submit" disabled={pending}>
-          {pending ? '요청 중...' : '가입 요청하기'}
+          {pending ? '요청 중…' : '회원가입'}
         </button>
       </form>
       <p className={styles.footer}>
-        이미 계정이 있나요?<Link href="/login">로그인</Link>
+        이미 계정이 있으신가요?<Link href="/login">로그인</Link>
       </p>
     </>
   );
