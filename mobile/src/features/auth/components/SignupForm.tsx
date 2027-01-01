@@ -1,14 +1,22 @@
-import { useState } from 'react';
+import { Fragment, useRef, useState, type ComponentRef } from 'react';
 import { Link } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View, type TextInput } from 'react-native';
 import { registerAccount } from '../api/signupApi';
 import { ApiError } from '../../../lib/api/apiResponse';
-import { ConsentDocument } from './ConsentDocument';
-import { consentTitles, useRegistrationConsents } from './useRegistrationConsents';
+import { SignupComplete } from './SignupComplete';
+import { SignupConsentRow } from './SignupConsentRow';
+import {
+  consentTitles,
+  publishedTermTitles,
+  useRegistrationConsents,
+} from './useRegistrationConsents';
 import { AuthInput } from './AuthInput';
 import { AuthError } from './AuthError';
 import { PrimaryButton } from './PrimaryButton';
+import { getSignupPasswordRules } from './signupPasswordRules';
 import { authStyles as styles } from './authStyles';
+
+type SignupField = 'email' | 'nickname' | 'password' | 'passwordConfirmation';
 
 export function SignupForm() {
   const [email, setEmail] = useState('');
@@ -17,34 +25,72 @@ export function SignupForm() {
   const [confirmation, setConfirmation] = useState('');
   const agreements = useRegistrationConsents();
   const [pending, setPending] = useState(false);
+  const submitting = useRef(false);
   const [error, setError] = useState('');
+  const [fieldError, setFieldError] = useState<{ field: SignupField; message: string } | null>(
+    null,
+  );
+  const [agreementError, setAgreementError] = useState('');
   const [created, setCreated] = useState(false);
+  const emailInput = useRef<ComponentRef<typeof TextInput>>(null);
+  const nicknameInput = useRef<ComponentRef<typeof TextInput>>(null);
+  const passwordInput = useRef<ComponentRef<typeof TextInput>>(null);
+  const confirmationInput = useRef<ComponentRef<typeof TextInput>>(null);
+  const firstUncheckedConsent = agreements.documents.find(({ type }) => !agreements.checked[type]);
+  const canSubmit =
+    Boolean(email.trim() && nickname.trim() && password.trim() && confirmation.trim()) &&
+    agreements.documents.length > 0 &&
+    !firstUncheckedConsent;
+  const passwordRules = getSignupPasswordRules(password);
+  const passwordsMatch = confirmation.length > 0 && password === confirmation;
+
+  function clearFieldError(field: SignupField) {
+    setFieldError((current) => (current?.field === field ? null : current));
+  }
 
   async function submit() {
-    if (pending) return;
-    if (!email.trim() || !email.includes('@')) {
-      setError('올바른 이메일을 입력해 주세요.');
+    if (submitting.current) return;
+    setError('');
+    setAgreementError('');
+    setFieldError(null);
+    const normalizedEmail = email.trim();
+    if (normalizedEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setFieldError({ field: 'email', message: '올바른 이메일을 입력해 주세요.' });
+      emailInput.current?.focus();
       return;
     }
     const normalizedNickname = nickname.trim();
     if (normalizedNickname.length < 2 || normalizedNickname.length > 20) {
-      setError('닉네임은 2~20자로 입력해 주세요.');
+      setFieldError({ field: 'nickname', message: '닉네임은 2~20자로 입력해 주세요.' });
+      nicknameInput.current?.focus();
       return;
     }
-    if (password.length < 8 || password.length > 128 || password !== confirmation) {
-      setError('비밀번호는 8~128자로 입력하고 확인 값과 일치시켜 주세요.');
+    if (!passwordRules.every(({ met }) => met)) {
+      setFieldError({
+        field: 'password',
+        message: '비밀번호는 영문·숫자·특수문자를 포함해 8~128자로 입력해 주세요.',
+      });
+      passwordInput.current?.focus();
+      return;
+    }
+    if (!passwordsMatch) {
+      setFieldError({
+        field: 'passwordConfirmation',
+        message: '비밀번호와 비밀번호 확인이 일치하지 않습니다.',
+      });
+      confirmationInput.current?.focus();
       return;
     }
     const consents = agreements.getAcceptedConsents();
     if (!consents) {
-      setError('가입에 필요한 모든 항목을 확인하고 동의해 주세요.');
+      setAgreementError('가입에 필요한 모든 항목을 확인하고 동의해 주세요.');
       return;
     }
-    setError('');
+    submitting.current = true;
     setPending(true);
     try {
       await registerAccount({
-        email: email.trim(),
+        email: normalizedEmail,
         nickname: normalizedNickname,
         password,
         passwordConfirmation: confirmation,
@@ -52,6 +98,7 @@ export function SignupForm() {
       });
       setCreated(true);
     } catch (cause) {
+      submitting.current = false;
       if (cause instanceof ApiError && cause.code === 'CONSENT_VERSION_CHANGED') {
         agreements.reload();
       }
@@ -63,91 +110,159 @@ export function SignupForm() {
     }
   }
 
-  if (created) {
-    return (
-      <Text style={styles.notice} accessibilityRole="alert">
-        가입 요청이 접수되었습니다.{' '}
-        <Link href="/login" style={styles.link}>
-          로그인하기
-        </Link>
-      </Text>
-    );
-  }
+  if (created) return <SignupComplete />;
 
   return (
-    <View style={styles.form}>
+    <View style={[styles.form, styles.signupForm]}>
       <AuthInput
         label="이메일"
+        inputRef={emailInput}
         value={email}
-        onChangeText={setEmail}
+        error={fieldError?.field === 'email' ? fieldError.message : undefined}
+        onChangeText={(value) => {
+          setEmail(value);
+          clearFieldError('email');
+        }}
         email
-        placeholder="이메일을 입력하세요"
+        required
+        maxLength={254}
+        placeholder="이메일을 입력해주세요"
       />
       <AuthInput
-        label="닉네임 (필수)"
+        label="닉네임"
+        inputRef={nicknameInput}
+        description={<Text style={styles.agreementHint}>2~20자로 입력해주세요.</Text>}
+        required
+        maxLength={20}
         value={nickname}
-        onChangeText={setNickname}
-        placeholder="닉네임을 입력하세요"
+        error={fieldError?.field === 'nickname' ? fieldError.message : undefined}
+        onChangeText={(value) => {
+          setNickname(value);
+          clearFieldError('nickname');
+        }}
+        placeholder="닉네임을 입력해주세요"
       />
       <AuthInput
         label="비밀번호"
+        inputRef={passwordInput}
         value={password}
-        onChangeText={setPassword}
+        error={fieldError?.field === 'password' ? fieldError.message : undefined}
+        onChangeText={(value) => {
+          setPassword(value);
+          clearFieldError('password');
+          clearFieldError('passwordConfirmation');
+        }}
         password
-        placeholder="비밀번호를 입력하세요"
+        required
+        maxLength={128}
+        placeholder="비밀번호를 입력해주세요"
+        description={
+          <View style={styles.ruleList}>
+            {passwordRules.map(({ label, met }) => (
+              <View
+                key={label}
+                accessible
+                accessibilityLabel={`${label}, ${met ? '충족' : '미충족'}`}
+                style={styles.ruleItem}
+              >
+                <View style={[styles.ruleIndicator, met && styles.ruleIndicatorMet]}>
+                  {met ? <View style={styles.ruleTick} /> : null}
+                </View>
+                <Text style={[styles.ruleLabel, met && styles.ruleMet]}>{label}</Text>
+              </View>
+            ))}
+          </View>
+        }
       />
       <AuthInput
         label="비밀번호 확인"
+        inputRef={confirmationInput}
         value={confirmation}
-        onChangeText={setConfirmation}
+        error={fieldError?.field === 'passwordConfirmation' ? fieldError.message : undefined}
+        onChangeText={(value) => {
+          setConfirmation(value);
+          clearFieldError('passwordConfirmation');
+        }}
         password
-        placeholder="비밀번호를 다시 입력하세요"
+        required
+        maxLength={128}
+        placeholder="비밀번호를 다시 입력해주세요"
+        description={
+          confirmation && fieldError?.field !== 'passwordConfirmation' ? (
+            <Text
+              accessibilityLiveRegion="polite"
+              style={passwordsMatch ? styles.ruleMet : styles.error}
+            >
+              {passwordsMatch ? '비밀번호가 일치합니다.' : '비밀번호가 일치하지 않습니다.'}
+            </Text>
+          ) : null
+        }
       />
       <View style={styles.agreementGroup}>
+        <Text style={styles.agreementHeading} accessibilityRole="header">
+          가입 약관
+        </Text>
+
         {agreements.loadError ? (
-          <>
-            <AuthError message={agreements.loadError} />
-            <PrimaryButton title="다시 불러오기" onPress={agreements.reload} />
-          </>
+          <View style={styles.consentError}>
+            <Text accessibilityLiveRegion="polite" style={styles.agreementHint}>
+              {agreements.publishedTerms.length > 0
+                ? '게시된 약관은 확인할 수 있습니다. 회원가입은 지금 진행할 수 없습니다.'
+                : agreements.loadError}
+            </Text>
+            <Pressable
+              style={styles.consentRetry}
+              accessibilityRole="button"
+              onPress={agreements.reload}
+            >
+              <Text style={styles.actionText}>다시 불러오기</Text>
+            </Pressable>
+          </View>
         ) : agreements.documents.length === 0 ? (
           <Text accessibilityLiveRegion="polite">약관을 불러오는 중입니다.</Text>
         ) : (
           agreements.documents.map(({ type, version, body, bodyHtml }) => {
-            const checked = agreements.checked[type] ?? false;
             const title = consentTitles[type];
-            const label = type === 'AGE_14_CONFIRMATION' ? title : `${title}에 동의합니다`;
+            const isAgeConfirmation = type === 'AGE_14_CONFIRMATION';
             return (
-              <View key={type}>
-                {type !== 'AGE_14_CONFIRMATION' && (
-                  <>
-                    <Text style={styles.agreement}>
-                      {title} ({version})
-                    </Text>
-                    <ConsentDocument title={title} body={body} bodyHtml={bodyHtml} />
-                  </>
+              <Fragment key={`${type}:${version}`}>
+                <SignupConsentRow
+                  title={title}
+                  label={isAgeConfirmation ? `${title} (필수)` : `[필수] ${title}에 동의합니다`}
+                  checked={agreements.checked[type] ?? false}
+                  onChange={() => agreements.toggle(type)}
+                  document={isAgeConfirmation ? undefined : { body, bodyHtml }}
+                />
+                {isAgeConfirmation && (
+                  <SignupConsentRow
+                    title="필수 약관 전체 동의"
+                    label="필수 약관 전체 동의"
+                    checked={agreements.allTermsChecked}
+                    mixed={agreements.someTermsChecked && !agreements.allTermsChecked}
+                    onChange={agreements.toggleAllTerms}
+                  />
                 )}
-                <Pressable
-                  style={({ pressed }) => [styles.checkboxRow, pressed && styles.checkboxPressed]}
-                  accessibilityRole="checkbox"
-                  accessibilityLabel={`${label} (필수)`}
-                  accessibilityState={{ checked }}
-                  onPress={() => agreements.toggle(type)}
-                >
-                  <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
-                    {checked && <View style={styles.checkmark} />}
-                  </View>
-                  <Text style={[styles.agreement, styles.checkboxLabel]}>{label} (필수)</Text>
-                </Pressable>
-              </View>
+              </Fragment>
             );
           })
         )}
+        {agreements.publishedTerms.map(({ documentType, version, bodyHtml }) => (
+          <SignupConsentRow
+            key={`${documentType}:${version}`}
+            title={publishedTermTitles[documentType]}
+            label={`[필수] ${publishedTermTitles[documentType]} 확인`}
+            checked={agreements.publishedChecked[documentType] ?? false}
+            onChange={() => agreements.togglePublished(documentType)}
+            document={{ body: '', bodyHtml }}
+          />
+        ))}
+        <AuthError message={agreementError} />
       </View>
       <AuthError message={error} />
       <PrimaryButton
         title="회원가입"
         onPress={() => void submit()}
-        disabled={pending || agreements.documents.length === 0}
+        disabled={pending || !canSubmit}
         busy={pending}
       />
       <View style={styles.footer}>

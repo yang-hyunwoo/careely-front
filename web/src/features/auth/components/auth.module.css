@@ -3,6 +3,8 @@
   --auth-ink: #111a30;
   --auth-muted: #52617a;
   --auth-border: #d5ddea;
+  --auth-error: #b42318;
+  --auth-success: #176347;
   --auth-canvas: #f5f7fb;
   min-height: 100dvh;
   padding: clamp(28px, 7vh, 72px) 24px 48px;
@@ -70,12 +72,135 @@
   gap: 20px;
 }
 
+.signupForm {
+  gap: 16px;
+}
+
+.fieldHint {
+  color: var(--auth-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.signupComplete {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding-block: 24px;
+  text-align: center;
+}
+
+.signupComplete h2,
+.signupComplete p {
+  margin: 0;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.signupComplete h2 {
+  font-size: 24px;
+}
+
+.signupComplete p {
+  color: var(--auth-muted);
+  line-height: 1.5;
+}
+
+.completeMark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--auth-canvas);
+  color: var(--auth-success);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.completeAction {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  margin-block-start: 8px;
+  text-decoration: none;
+}
+
 .field {
   display: grid;
   gap: 10px;
   color: var(--auth-ink);
   font-size: 14px;
   font-weight: 700;
+}
+
+.requiredMark,
+.passwordMismatch {
+  color: var(--auth-error);
+}
+
+.passwordChecklist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--auth-muted);
+}
+
+.passwordChecklist li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.passwordChecklist,
+.passwordMatch,
+.passwordMismatch {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.passwordMatch,
+.passwordRuleMet {
+  color: var(--auth-success);
+  font-weight: 700;
+}
+
+.passwordRuleIndicator {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  border: 1px solid var(--auth-muted);
+  border-radius: 50%;
+}
+
+.passwordRuleMet .passwordRuleIndicator {
+  border-color: var(--auth-success);
+  background: var(--auth-success);
+}
+
+.passwordRuleMet .passwordRuleIndicator::after {
+  box-sizing: border-box;
+  width: 4px;
+  height: 7px;
+  border: solid #fff;
+  border-width: 0 1.5px 1.5px 0;
+  content: '';
+  transform: translateY(-1px) rotate(45deg);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .field input {
@@ -93,6 +218,7 @@
 
 .field input::placeholder {
   color: var(--auth-muted);
+  font-size: 14px;
   opacity: 1;
 }
 
@@ -105,7 +231,7 @@
 }
 
 .revealField input {
-  padding-inline-end: 80px;
+  padding-inline-end: 56px;
 }
 
 .revealField input::-ms-reveal {
@@ -116,14 +242,15 @@
   position: absolute;
   inset-inline-end: 5px;
   inset-block-start: 5px;
-  min-width: 64px;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
   min-height: 44px;
   padding: 0 8px;
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--auth-accent);
-  font: inherit;
+  color: var(--auth-muted);
   cursor: pointer;
 }
 
@@ -150,7 +277,7 @@
 
 .error {
   margin: 0;
-  color: #b42318;
+  color: var(--auth-error);
   font-size: 14px;
 }
 
@@ -169,27 +296,127 @@
   gap: 4px;
   color: #354161;
   font-size: 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--auth-border);
+}
+
+.agreements h2 {
+  margin: 0 0 4px;
+  color: var(--auth-ink);
+  font-size: 16px;
+}
+
+.agreementDocument {
+  margin-inline-start: 28px;
+}
+
+.consentDisclosure,
+.agreementRetry button {
+  min-height: 44px;
+  padding-block: 11px;
+  color: var(--auth-accent);
+  cursor: pointer;
+}
+
+.consentDisclosure:focus-visible,
+.agreements input:focus-visible {
+  outline: 2px solid var(--auth-accent);
+  outline-offset: 2px;
+}
+
+.consentDisclosure,
+.agreementRetry button {
+  background: none;
+  border: 0;
+  padding-inline: 0;
+  font: inherit;
+  font-weight: 700;
+}
+
+.consentRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.consentDisclosure {
+  flex-shrink: 0;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .agreements label {
+  min-width: 0;
+  cursor: pointer;
   display: flex;
   align-items: center;
   min-height: 44px;
   gap: 10px;
 }
 
-.agreements input {
-  width: 20px;
-  height: 20px;
+.consentRow label span {
+  min-width: 0;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.agreements input[type='checkbox'] {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
   margin: 0;
-  accent-color: var(--auth-accent);
+  border: 1px solid var(--auth-muted);
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.agreements input[type='checkbox']:checked,
+.agreements input[type='checkbox']:indeterminate {
+  border-color: var(--auth-accent);
+  background: var(--auth-accent);
+}
+
+.agreements input[type='checkbox']:checked::after {
+  width: 5px;
+  height: 9px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  content: '';
+  transform: translateY(-1px) rotate(45deg);
+}
+
+.agreements input[type='checkbox']:indeterminate::after {
+  width: 8px;
+  height: 2px;
+  background: #fff;
+  content: '';
+}
+
+@media (forced-colors: active) {
+  .agreements input[type='checkbox'] {
+    appearance: auto;
+  }
+
+  .agreements input[type='checkbox']:checked::after,
+  .agreements input[type='checkbox']:indeterminate::after {
+    content: none;
+  }
 }
 
 .agreements p {
   margin: 0;
   color: var(--auth-muted);
   line-height: 1.5;
+}
+
+.agreements .error {
+  color: var(--auth-error);
 }
 
 .footer {

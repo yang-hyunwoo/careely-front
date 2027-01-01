@@ -1,13 +1,44 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  getPublishedSignupTerms as getWebPublishedTerms,
   getRegistrationConsents as getWebConsents,
   registerAccount as registerWeb,
 } from '../web/src/features/auth/api/signupApi.ts';
 import {
+  getPublishedSignupTerms as getAppPublishedTerms,
   getRegistrationConsents as getAppConsents,
   registerAccount as registerApp,
 } from '../mobile/src/features/auth/api/signupApi.ts';
+
+for (const [platform, load] of [
+  ['web', getWebPublishedTerms],
+  ['app', getAppPublishedTerms],
+]) {
+  test(`${platform}: 가입 약관 조회가 실패했을 때 읽을 수 있는 게시 문서만 반환한다`, async (context) => {
+    const originalUrl = process.env.EXPO_PUBLIC_API_BASE_URL;
+    process.env.EXPO_PUBLIC_API_BASE_URL = 'http://10.0.2.2:8080';
+    context.after(() => {
+      if (originalUrl === undefined) delete process.env.EXPO_PUBLIC_API_BASE_URL;
+      else process.env.EXPO_PUBLIC_API_BASE_URL = originalUrl;
+    });
+    context.mock.method(globalThis, 'fetch', async (path) => {
+      const type = path.split('/').at(-1);
+      if (type === 'PRIVACY_COLLECTION_CONSENT') {
+        return Response.json({ resultCode: 'ERROR' }, { status: 404 });
+      }
+      return Response.json({
+        resultCode: 'SUCCESS',
+        data: { documentType: type, version: 'v1', bodyHtml: '<p>게시 약관</p>' },
+      });
+    });
+    const terms = await load(new AbortController().signal);
+    assert.deepEqual(
+      terms.map(({ documentType }) => documentType),
+      ['TERMS', 'PRIVACY_POLICY'],
+    );
+  });
+}
 
 const request = {
   email: 'user@example.com',

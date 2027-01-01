@@ -38,7 +38,7 @@ export function LoginForm() {
           label="이메일"
           name="email"
           type="email"
-          placeholder="이메일을 입력하세요"
+          placeholder="이메일을 입력해주세요"
           autoComplete="email"
           value={email}
           onChange={setEmail}
@@ -47,7 +47,7 @@ export function LoginForm() {
           label="비밀번호"
           name="password"
           type="password"
-          placeholder="비밀번호를 입력하세요"
+          placeholder="비밀번호를 입력해주세요"
           autoComplete="current-password"
           allowReveal
           value={password}
