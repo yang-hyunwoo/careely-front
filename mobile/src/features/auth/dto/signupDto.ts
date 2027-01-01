@@ -23,3 +23,9 @@ export type RegistrationConsent = {
   body: string;
   bodyHtml: string | null;
 };
+
+export type PublishedSignupTerm = {
+  documentType: 'TERMS' | 'PRIVACY_POLICY' | 'PRIVACY_COLLECTION_CONSENT';
+  version: string;
+  bodyHtml: string;
+};

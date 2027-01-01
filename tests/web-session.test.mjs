@@ -157,3 +157,51 @@ test('초기 세션 복구는 중복 요청을 합치고 연결 실패 후 재�
   assert.equal(useWebSession.getState().accessToken, 'restored');
   assert.equal(useWebSession.getState().restoreError, null);
 });
+
+test('웹 로그아웃은 진행 중인 토큰 재발급이 끝난 뒤 쿠키를 지운다', async (t) => {
+  installSharedLock();
+  useWebSession.setState(useWebSession.getInitialState(), true);
+  const refreshStarted = Promise.withResolvers();
+  const finishRefresh = Promise.withResolvers();
+  const paths = [];
+  t.mock.method(globalThis, 'fetch', async (path, options) => {
+    paths.push(path);
+    if (path === '/api/auth/v1/csrf') return success({ token: 'csrf', headerName: 'X-XSRF-TOKEN' });
+    if (path === '/api/auth/v1/web/refresh') {
+      refreshStarted.resolve();
+      await finishRefresh.promise;
+      return success({ accessToken: 'refreshed-access' });
+    }
+    assert.equal(path, '/api/session/logout');
+    assert.equal(options.headers['X-Careely-Logout'], '1');
+    return new Response(null, { status: 204 });
+  });
+
+  const session = await import('../web/src/lib/auth/webSession.ts?tab=logout');
+  const refreshing = session.refreshWeb();
+  await refreshStarted.promise;
+  const logout = session.logoutWeb();
+  await new Promise(setImmediate);
+  assert.equal(paths.at(-1), '/api/auth/v1/web/refresh');
+  finishRefresh.resolve();
+  await Promise.all([refreshing, logout]);
+
+  await session.restoreWebSession();
+  assert.equal(paths.at(-1), '/api/session/logout');
+  assert.equal(useWebSession.getState().accessToken, null);
+});
+
+test('웹 로그아웃 경로는 전용 헤더를 확인하고 두 Refresh 쿠키를 만료한다', async () => {
+  const { POST } = await import('../web/src/app/api/session/logout/route.ts');
+  const url = 'http://localhost/api/session/logout';
+  const blocked = POST(new Request(url, { method: 'POST' }));
+  assert.equal(blocked.status, 403);
+  assert.deepEqual(blocked.headers.getSetCookie(), []);
+
+  const response = POST(new Request(url, { method: 'POST', headers: { 'X-Careely-Logout': '1' } }));
+  assert.equal(response.status, 204);
+  assert.deepEqual(response.headers.getSetCookie(), [
+    'careely-refresh=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax',
+    '__Host-careely-refresh=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=None',
+  ]);
+});
