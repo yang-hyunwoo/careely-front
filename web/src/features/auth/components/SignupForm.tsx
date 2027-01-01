@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { registerAccount } from '../api/signupApi';
+import { ApiError } from '../../../lib/api/apiResponse';
+import { consentTitles, useRegistrationConsents } from './useRegistrationConsents';
 import { AuthField } from './AuthField';
 import styles from './auth.module.css';
 
@@ -11,7 +13,7 @@ export function SignupForm() {
   const [nickname, setNickname] = useState('');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
-  const [ageConfirmed, setAgeConfirmed] = useState(false);
+  const agreements = useRegistrationConsents();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [created, setCreated] = useState(false);
@@ -28,8 +30,9 @@ export function SignupForm() {
       setError('비밀번호는 8~128자로 입력하고 확인 값과 일치시켜 주세요.');
       return;
     }
-    if (!ageConfirmed) {
-      setError('만 14세 이상인지 확인해 주세요.');
+    const consents = agreements.getAcceptedConsents();
+    if (!consents) {
+      setError('가입에 필요한 모든 항목을 확인하고 동의해 주세요.');
       return;
     }
     setError('');
@@ -40,10 +43,13 @@ export function SignupForm() {
         nickname: normalizedNickname,
         password,
         passwordConfirmation: confirmation,
-        consents: [],
+        consents,
       });
       setCreated(true);
     } catch (cause) {
+      if (cause instanceof ApiError && cause.code === 'CONSENT_VERSION_CHANGED') {
+        agreements.reload();
+      }
       setError(
         cause instanceof Error ? cause.message : '가입 요청에 실패했습니다. 다시 시도해 주세요.',
       );
@@ -100,22 +106,51 @@ export function SignupForm() {
           onChange={setConfirmation}
         />
         <div className={styles.agreements} aria-label="가입 동의 항목">
-          <label>
-            <input
-              type="checkbox"
-              checked={ageConfirmed}
-              onChange={(event) => setAgeConfirmed(event.target.checked)}
-            />{' '}
-            만 14세 이상입니다 (필수)
-          </label>
-          <p>이용약관과 개인정보처리방침이 아직 게시되지 않아 가입이 제한될 수 있습니다.</p>
+          {agreements.loadError ? (
+            <p role="alert">
+              {agreements.loadError}{' '}
+              <button type="button" onClick={agreements.reload}>
+                다시 불러오기
+              </button>
+            </p>
+          ) : agreements.documents.length === 0 ? (
+            <p role="status">약관을 불러오는 중입니다.</p>
+          ) : (
+            agreements.documents.map(({ type, version, body }) => (
+              <div key={type}>
+                {type !== 'AGE_14_CONFIRMATION' && (
+                  <details open>
+                    <summary>
+                      {consentTitles[type]} ({version})
+                    </summary>
+                    <p style={{ whiteSpace: 'pre-wrap' }}>{body}</p>
+                  </details>
+                )}
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={agreements.checked[type] ?? false}
+                    onChange={() => agreements.toggle(type)}
+                  />{' '}
+                  {type === 'AGE_14_CONFIRMATION'
+                    ? consentTitles[type]
+                    : `${consentTitles[type]}에 동의합니다`}{' '}
+                  (필수)
+                </label>
+              </div>
+            ))
+          )}
         </div>
         {error && (
           <p className={styles.error} role="alert">
             {error}
           </p>
         )}
-        <button className={styles.primary} type="submit" disabled={pending}>
+        <button
+          className={styles.primary}
+          type="submit"
+          disabled={pending || agreements.documents.length === 0}
+        >
           {pending ? '요청 중…' : '회원가입'}
         </button>
       </form>

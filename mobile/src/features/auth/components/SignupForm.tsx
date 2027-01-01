@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { registerAccount } from '../api/signupApi';
+import { ApiError } from '../../../lib/api/apiResponse';
+import { consentTitles, useRegistrationConsents } from './useRegistrationConsents';
 import { AuthInput } from './AuthInput';
 import { AuthError } from './AuthError';
 import { PrimaryButton } from './PrimaryButton';
@@ -12,7 +14,7 @@ export function SignupForm() {
   const [nickname, setNickname] = useState('');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
-  const [ageConfirmed, setAgeConfirmed] = useState(false);
+  const agreements = useRegistrationConsents();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [created, setCreated] = useState(false);
@@ -32,8 +34,9 @@ export function SignupForm() {
       setError('비밀번호는 8~128자로 입력하고 확인 값과 일치시켜 주세요.');
       return;
     }
-    if (!ageConfirmed) {
-      setError('만 14세 이상인지 확인해 주세요.');
+    const consents = agreements.getAcceptedConsents();
+    if (!consents) {
+      setError('가입에 필요한 모든 항목을 확인하고 동의해 주세요.');
       return;
     }
     setError('');
@@ -44,10 +47,13 @@ export function SignupForm() {
         nickname: normalizedNickname,
         password,
         passwordConfirmation: confirmation,
-        consents: [],
+        consents,
       });
       setCreated(true);
     } catch (cause) {
+      if (cause instanceof ApiError && cause.code === 'CONSENT_VERSION_CHANGED') {
+        agreements.reload();
+      }
       setError(
         cause instanceof Error ? cause.message : '가입 요청에 실패했습니다. 다시 시도해 주세요.',
       );
@@ -97,27 +103,50 @@ export function SignupForm() {
         placeholder="비밀번호를 다시 입력하세요"
       />
       <View style={styles.agreementGroup}>
-        <Pressable
-          style={({ pressed }) => [styles.checkboxRow, pressed && styles.checkboxPressed]}
-          accessibilityRole="checkbox"
-          accessibilityLabel="만 14세 이상입니다 (필수)"
-          accessibilityState={{ checked: ageConfirmed }}
-          onPress={() => setAgeConfirmed((checked) => !checked)}
-        >
-          <View style={[styles.checkbox, ageConfirmed && styles.checkboxChecked]}>
-            {ageConfirmed && <View style={styles.checkmark} />}
-          </View>
-          <Text style={[styles.agreement, styles.checkboxLabel]}>만 14세 이상입니다 (필수)</Text>
-        </Pressable>
-        <Text style={styles.agreementHint}>
-          이용약관과 개인정보처리방침이 아직 게시되지 않아 가입이 제한될 수 있습니다.
-        </Text>
+        {agreements.loadError ? (
+          <>
+            <AuthError message={agreements.loadError} />
+            <PrimaryButton title="다시 불러오기" onPress={agreements.reload} />
+          </>
+        ) : agreements.documents.length === 0 ? (
+          <Text accessibilityLiveRegion="polite">약관을 불러오는 중입니다.</Text>
+        ) : (
+          agreements.documents.map(({ type, version, body }) => {
+            const checked = agreements.checked[type] ?? false;
+            const title = consentTitles[type];
+            const label = type === 'AGE_14_CONFIRMATION' ? title : `${title}에 동의합니다`;
+            return (
+              <View key={type}>
+                {type !== 'AGE_14_CONFIRMATION' && (
+                  <>
+                    <Text style={styles.agreement}>
+                      {title} ({version})
+                    </Text>
+                    <Text style={styles.agreementHint}>{body}</Text>
+                  </>
+                )}
+                <Pressable
+                  style={({ pressed }) => [styles.checkboxRow, pressed && styles.checkboxPressed]}
+                  accessibilityRole="checkbox"
+                  accessibilityLabel={`${label} (필수)`}
+                  accessibilityState={{ checked }}
+                  onPress={() => agreements.toggle(type)}
+                >
+                  <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
+                    {checked && <View style={styles.checkmark} />}
+                  </View>
+                  <Text style={[styles.agreement, styles.checkboxLabel]}>{label} (필수)</Text>
+                </Pressable>
+              </View>
+            );
+          })
+        )}
       </View>
       <AuthError message={error} />
       <PrimaryButton
         title="회원가입"
         onPress={() => void submit()}
-        disabled={pending}
+        disabled={pending || agreements.documents.length === 0}
         busy={pending}
       />
       <View style={styles.footer}>

@@ -2,6 +2,7 @@ export type ApiResponse<T> = {
   resultCode: 'SUCCESS' | 'ERROR';
   message: string;
   data: T | null;
+  errCode?: string | null;
   errorCode: string | null;
   timestamp: string;
 };
@@ -27,7 +28,7 @@ export function readApiResponse<T>(body: unknown, status: number): T {
     throw new ApiError(
       typeof response.message === 'string' ? response.message : '요청을 처리하지 못했습니다.',
       status,
-      typeof response.errorCode === 'string' ? response.errorCode : null,
+      typeof response.errCode === 'string' ? response.errCode : (response.errorCode ?? null),
     );
   }
   if (response.data == null) {
