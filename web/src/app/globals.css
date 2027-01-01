@@ -12,44 +12,72 @@ body {
 }
 .home {
   max-width: 960px;
-  min-height: 100vh;
+  min-height: min(100dvh, 780px);
   margin: auto;
-  padding: 48px 24px;
-  display: flex;
-  flex-direction: column;
+  padding: clamp(32px, 8vw, 96px) 24px 48px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 32px clamp(24px, 7vw, 96px);
   justify-content: center;
-  align-items: flex-start;
+  align-content: center;
+  align-items: start;
 }
 .brand {
-  color: #6366f1;
-  font-size: 24px;
+  grid-column: 1 / -1;
+  color: #5148d7;
+  font-size: 26px;
   font-weight: 800;
 }
-.eyebrow {
-  margin-top: 64px;
-  color: #6366f1;
-  font-weight: 700;
+.home-intro h1 {
+  margin: 0 0 16px;
+  font-size: clamp(30px, 4.5vw, 50px);
+  line-height: 1.2;
+  letter-spacing: -0.045em;
+  word-break: keep-all;
 }
-h1 {
-  margin: 8px 0 16px;
-  font-size: clamp(36px, 6vw, 64px);
-}
-.home > p {
-  max-width: 620px;
+.home-intro p {
+  margin: 0 0 24px;
+  color: #52617a;
   line-height: 1.6;
 }
-.status {
-  margin-top: 32px;
-  color: #64748b;
+.home-question {
+  margin: 4px 0 0;
+  padding: 20px 0 20px 22px;
+  border-inline-start: 2px solid #bcb6ed;
+}
+.home-question figcaption {
+  color: #52617a;
+  font-size: 14px;
+}
+.home-question blockquote {
+  margin: 10px 0 0;
+  font-weight: 650;
+  font-size: 20px;
+  line-height: 1.5;
+  word-break: keep-all;
 }
 .home-links {
   display: flex;
-  gap: 16px;
-  margin-top: 16px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .home-links a {
-  color: #625ff3;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 18px;
+  border-radius: 8px;
+  color: #5148d7;
   font-weight: 700;
+  text-decoration: none;
+}
+.home-links a:first-child {
+  background: #5148d7;
+  color: #fff;
+}
+.home-links a:focus-visible {
+  outline: 2px solid #5148d7;
+  outline-offset: 3px;
 }
 .home-auth-skeleton {
   width: 220px;
@@ -57,4 +85,32 @@ h1 {
   margin-top: 16px;
   border-radius: 8px;
   background: #e9edf7;
+}
+
+@media (max-width: 640px) {
+  .home {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+}
+
+.home-logout {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #d5ddea;
+  border-radius: 8px;
+  background: #fff;
+  color: #5148d7;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.home-logout:focus-visible {
+  outline: 2px solid #5148d7;
+  outline-offset: 2px;
+}
+
+.home-logout:disabled {
+  cursor: wait;
 }

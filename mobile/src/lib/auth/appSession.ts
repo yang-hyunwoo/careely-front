@@ -89,6 +89,15 @@ export function getAppAccessToken(): string | null {
   return useAppSession.getState().accessToken;
 }
 
+export async function logoutApp(): Promise<void> {
+  const revision = useAppSession.getState().revision + 1;
+  useAppSession.setState({ revision });
+  await tokenStorage.deleteRefreshToken();
+  if (useAppSession.getState().revision === revision) {
+    useAppSession.setState({ accessToken: null, restoring: false, restoreError: null });
+  }
+}
+
 export async function clearAppSession(): Promise<void> {
   useAppSession.setState((state) => ({
     revision: state.revision + 1,

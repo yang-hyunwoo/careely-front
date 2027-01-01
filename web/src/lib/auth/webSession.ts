@@ -32,6 +32,18 @@ export async function loginWeb(request: LoginRequestDto): Promise<void> {
   });
 }
 
+export async function logoutWeb(): Promise<void> {
+  await withWebSessionCookieLock(async () => {
+    const response = await fetch('/api/session/logout', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'X-Careely-Logout': '1' },
+    });
+    if (!response.ok) throw new Error('로그아웃하지 못했습니다.');
+    expireWebSession();
+  });
+}
+
 export function restoreWebSession(): Promise<void> {
   if (useWebSession.getState().expired) return Promise.resolve();
   if (useWebSession.getState().accessToken) {
@@ -104,6 +116,7 @@ function expireWebSession(): void {
     accessToken: null,
     expired: true,
     restoring: false,
+    restoreError: null,
   }));
 }
 
