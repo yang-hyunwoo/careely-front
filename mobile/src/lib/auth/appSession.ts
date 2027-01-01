@@ -9,7 +9,7 @@ let restorePromise: Promise<void> | null = null;
 class MissingRefreshTokenError extends Error {}
 
 export async function loginApp(request: LoginRequestDto): Promise<void> {
-  const tokens = await apiRequest<AppTokenDto>('/api/auth/app/login', {
+  const tokens = await apiRequest<AppTokenDto>('/api/auth/v1/app/login', {
     method: 'POST',
     body: JSON.stringify(request),
   });
@@ -58,7 +58,7 @@ export function refreshApp(): Promise<string> {
       if (useAppSession.getState().revision !== currentRevision)
         throw new Error('인증 상태가 변경됐습니다.');
       if (!refreshToken) throw new MissingRefreshTokenError('로그인이 필요합니다.');
-      const tokens = await apiRequest<AppTokenDto>('/api/auth/app/refresh', {
+      const tokens = await apiRequest<AppTokenDto>('/api/auth/v1/app/refresh', {
         method: 'POST',
         body: JSON.stringify({ refreshToken }),
       }).catch(async (error: unknown) => {
