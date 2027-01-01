@@ -7,6 +7,11 @@ import { useWebSession } from './webSessionStore';
 const logoutStorageKey = 'careely.web.logout';
 let observedLogout: string | null | undefined;
 let logoutChannel: BroadcastChannel | undefined;
+let latestSessionChange = 0;
+
+function sessionTime(): number {
+  return performance.timeOrigin + performance.now();
+}
 
 function readLogoutMarker(): string | null | undefined {
   try {
@@ -27,12 +32,12 @@ function syncWebLogout(): void {
     if (typeof window.BroadcastChannel === 'function') {
       logoutChannel = new window.BroadcastChannel(logoutStorageKey);
       logoutChannel.onmessage = ({ data }) => {
-        if (readLogoutMarker() !== undefined) {
-          syncWebLogout();
-        } else if (typeof data === 'string' && data !== observedLogout) {
-          observedLogout = data;
-          expireWebSession();
+        if (typeof data !== 'number' || !Number.isFinite(data) || data <= latestSessionChange) {
+          return;
         }
+        // Compare across tabs so a delayed fallback cannot invalidate a newer login.
+        latestSessionChange = data;
+        expireWebSession();
       };
     }
   } else if (marker && marker !== observedLogout) {
@@ -44,13 +49,13 @@ function syncWebLogout(): void {
 function announceWebLogout(): void {
   if (typeof window === 'undefined') return;
   const marker = window.crypto.randomUUID();
-  observedLogout = marker;
+  latestSessionChange = sessionTime();
   try {
     window.localStorage.setItem(logoutStorageKey, marker);
+    observedLogout = marker;
   } catch {
-    // BroadcastChannel still notifies open tabs when browser storage is unavailable.
+    logoutChannel?.postMessage(latestSessionChange);
   }
-  logoutChannel?.postMessage(marker);
 }
 
 let refreshPromise: Promise<string> | null = null;
@@ -73,6 +78,7 @@ export async function loginWeb(request: LoginRequestDto): Promise<void> {
       headers: await csrfHeader(),
       body: JSON.stringify(request),
     });
+    latestSessionChange = sessionTime();
     useWebSession.setState((state) => ({
       accessToken: token.accessToken,
       expired: false,
