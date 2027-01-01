@@ -22,9 +22,13 @@ export default function HomeScreen() {
       <SafeAreaView style={styles.screen}>
         <View style={styles.content}>
           <Text style={styles.brand}>careely</Text>
-          {profile.status === 'error' ? (
+          {profile.status === 'error' || profile.status === 'timeout' ? (
             <>
-              <Text accessibilityRole="alert">프로필 상태를 확인하지 못했습니다.</Text>
+              <Text accessibilityRole="alert">
+                {profile.status === 'timeout'
+                  ? '프로필 준비에 시간이 걸리고 있습니다.'
+                  : '프로필 상태를 확인하지 못했습니다.'}
+              </Text>
               <Pressable accessibilityRole="button" onPress={profile.retry}>
                 <Text style={styles.signup}>다시 시도</Text>
               </Pressable>

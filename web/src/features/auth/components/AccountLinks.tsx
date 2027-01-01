@@ -18,10 +18,12 @@ export function AccountLinks({ children }: { children: ReactNode }) {
   }, []);
 
   if (restoring) return <div className="home-auth-skeleton" aria-label="로그인 상태 확인 중" />;
-  if (signedIn && profile.status === 'error')
+  if (signedIn && (profile.status === 'error' || profile.status === 'timeout'))
     return (
       <p role="alert">
-        프로필 상태를 확인하지 못했습니다.{' '}
+        {profile.status === 'timeout'
+          ? '프로필 준비에 시간이 걸리고 있습니다.'
+          : '프로필 상태를 확인하지 못했습니다.'}{' '}
         <button type="button" onClick={profile.retry}>
           다시 시도
         </button>

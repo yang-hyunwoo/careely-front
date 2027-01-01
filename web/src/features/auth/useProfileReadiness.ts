@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react';
 import { authenticatedWebRequest } from '@/lib/auth/webSession';
 
-type Status = 'checking' | 'pending' | 'ready' | 'error';
+import {
+  type ProfileReadinessStatus,
+  startProfileReadinessPolling,
+} from './profileReadinessPolling';
+
+type Status = 'checking' | ProfileReadinessStatus;
 
 export function useProfileReadiness(signedIn: boolean, revision: number) {
   const [result, setResult] = useState<{ revision: number; status: Status }>();
@@ -9,28 +14,13 @@ export function useProfileReadiness(signedIn: boolean, revision: number) {
 
   useEffect(() => {
     if (!signedIn) return;
-    const request = new AbortController();
-    let timer: ReturnType<typeof setTimeout> | undefined;
-
-    async function check() {
-      try {
-        const { ready } = await authenticatedWebRequest<{ ready: boolean }>(
-          '/api/members/me/profile-readiness',
-          { signal: request.signal },
-        );
-        if (request.signal.aborted) return;
-        setResult({ revision, status: ready ? 'ready' : 'pending' });
-        if (!ready) timer = setTimeout(() => void check(), 2000);
-      } catch {
-        if (!request.signal.aborted) setResult({ revision, status: 'error' });
-      }
-    }
-
-    void check();
-    return () => {
-      request.abort();
-      clearTimeout(timer);
-    };
+    return startProfileReadinessPolling(
+      (signal) =>
+        authenticatedWebRequest<{ ready: boolean }>('/api/members/me/profile-readiness', {
+          signal,
+        }),
+      (status) => setResult({ revision, status }),
+    );
   }, [signedIn, revision, attempt]);
 
   return {
