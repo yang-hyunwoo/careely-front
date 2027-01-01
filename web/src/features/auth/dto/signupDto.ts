@@ -21,4 +21,5 @@ export type RegistrationConsent = {
   type: 'AGE_14_CONFIRMATION' | 'TERMS' | 'PRIVACY' | 'PRIVACY_COLLECTION_CONSENT';
   version: string;
   body: string;
+  bodyHtml: string | null;
 };

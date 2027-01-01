@@ -3,6 +3,7 @@ import { Link } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { registerAccount } from '../api/signupApi';
 import { ApiError } from '../../../lib/api/apiResponse';
+import { ConsentDocument } from './ConsentDocument';
 import { consentTitles, useRegistrationConsents } from './useRegistrationConsents';
 import { AuthInput } from './AuthInput';
 import { AuthError } from './AuthError';
@@ -111,7 +112,7 @@ export function SignupForm() {
         ) : agreements.documents.length === 0 ? (
           <Text accessibilityLiveRegion="polite">약관을 불러오는 중입니다.</Text>
         ) : (
-          agreements.documents.map(({ type, version, body }) => {
+          agreements.documents.map(({ type, version, body, bodyHtml }) => {
             const checked = agreements.checked[type] ?? false;
             const title = consentTitles[type];
             const label = type === 'AGE_14_CONFIRMATION' ? title : `${title}에 동의합니다`;
@@ -122,7 +123,7 @@ export function SignupForm() {
                     <Text style={styles.agreement}>
                       {title} ({version})
                     </Text>
-                    <Text style={styles.agreementHint}>{body}</Text>
+                    <ConsentDocument title={title} body={body} bodyHtml={bodyHtml} />
                   </>
                 )}
                 <Pressable

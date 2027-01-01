@@ -5,6 +5,7 @@ import { TermsLinks } from '@/features/terms/TermsLinks';
 import { useState, type FormEvent } from 'react';
 import { registerAccount } from '../api/signupApi';
 import { ApiError } from '../../../lib/api/apiResponse';
+import { ConsentDocument } from './ConsentDocument';
 import { consentTitles, useRegistrationConsents } from './useRegistrationConsents';
 import { AuthField } from './AuthField';
 import styles from './auth.module.css';
@@ -117,14 +118,14 @@ export function SignupForm() {
           ) : agreements.documents.length === 0 ? (
             <p role="status">약관을 불러오는 중입니다.</p>
           ) : (
-            agreements.documents.map(({ type, version, body }) => (
+            agreements.documents.map(({ type, version, body, bodyHtml }) => (
               <div key={type}>
                 {type !== 'AGE_14_CONFIRMATION' && (
                   <details open>
                     <summary>
                       {consentTitles[type]} ({version})
                     </summary>
-                    <p style={{ whiteSpace: 'pre-wrap' }}>{body}</p>
+                    <ConsentDocument title={consentTitles[type]} body={body} bodyHtml={bodyHtml} />
                   </details>
                 )}
                 <label>
