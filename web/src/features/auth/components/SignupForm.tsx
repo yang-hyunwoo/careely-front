@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { TermsLinks } from '@/features/terms/TermsLinks';
 import { useState, type FormEvent } from 'react';
 import { registerAccount } from '../api/signupApi';
 import { ApiError } from '../../../lib/api/apiResponse';
@@ -140,6 +141,7 @@ export function SignupForm() {
               </div>
             ))
           )}
+          <TermsLinks openInNewTab />
         </div>
         {error && (
           <p className={styles.error} role="alert">
