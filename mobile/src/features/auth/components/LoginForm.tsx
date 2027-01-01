@@ -56,8 +56,21 @@ export function LoginForm() {
         disabled={pending}
         busy={pending}
       />
-      <View style={styles.footer}>
-        <Text style={styles.muted}>계정이 없나요?</Text>
+      <View style={styles.loginLinks}>
+        <Text
+          style={styles.unavailableLink}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: true }}
+        >
+          아이디 찾기
+        </Text>
+        <Text
+          style={styles.unavailableLink}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: true }}
+        >
+          비밀번호 찾기
+        </Text>
         <Link href="/signup" style={styles.link}>
           회원가입
         </Link>
