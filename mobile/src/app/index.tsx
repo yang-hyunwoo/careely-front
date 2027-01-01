@@ -4,15 +4,42 @@ import { restoreAppSession } from '@/lib/auth/appSession';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAppSession } from '@/lib/auth/appSessionStore';
+import { useProfileReadiness } from '@/features/auth/useProfileReadiness';
 
 export default function HomeScreen() {
   const signedIn = useAppSession((state) => Boolean(state.accessToken));
+  const revision = useAppSession((state) => state.revision);
   const restoring = useAppSession((state) => state.restoring);
   const error = useAppSession((state) => state.restoreError);
+  const profile = useProfileReadiness(signedIn, revision);
 
   useEffect(() => {
     void restoreAppSession();
   }, []);
+
+  if (signedIn && profile.status !== 'ready') {
+    return (
+      <SafeAreaView style={styles.screen}>
+        <View style={styles.content}>
+          <Text style={styles.brand}>careely</Text>
+          {profile.status === 'error' ? (
+            <>
+              <Text accessibilityRole="alert">프로필 상태를 확인하지 못했습니다.</Text>
+              <Pressable accessibilityRole="button" onPress={profile.retry}>
+                <Text style={styles.signup}>다시 시도</Text>
+              </Pressable>
+            </>
+          ) : (
+            <Text accessibilityRole="alert">
+              {profile.status === 'pending'
+                ? '프로필을 준비 중입니다.'
+                : '프로필 상태를 확인 중입니다.'}
+            </Text>
+          )}
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.screen}>
