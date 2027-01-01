@@ -13,7 +13,7 @@ import {
 import { AuthInput } from './AuthInput';
 import { AuthError } from './AuthError';
 import { PrimaryButton } from './PrimaryButton';
-import { getSignupPasswordRules } from './signupPasswordRules';
+import { getSignupPasswordRules, signupPasswordMaxLength } from './signupPasswordRules';
 import { authStyles as styles } from './authStyles';
 
 type SignupField = 'email' | 'nickname' | 'password' | 'passwordConfirmation';
@@ -41,6 +41,14 @@ export function SignupForm() {
     Boolean(email.trim() && nickname.trim() && password.trim() && confirmation.trim()) &&
     agreements.documents.length > 0 &&
     !firstUncheckedConsent;
+  const passwordLengthError =
+    password.length > signupPasswordMaxLength
+      ? '비밀번호는 128자 이하로 입력해 주세요.'
+      : undefined;
+  const confirmationLengthError =
+    confirmation.length > signupPasswordMaxLength
+      ? '비밀번호 확인은 128자 이하로 입력해 주세요.'
+      : undefined;
   const passwordRules = getSignupPasswordRules(password);
   const passwordsMatch = confirmation.length > 0 && password === confirmation;
 
@@ -68,15 +76,16 @@ export function SignupForm() {
     if (!passwordRules.every(({ met }) => met)) {
       setFieldError({
         field: 'password',
-        message: '비밀번호는 영문·숫자·특수문자를 포함해 8~128자로 입력해 주세요.',
+        message:
+          passwordLengthError ?? '비밀번호는 영문·숫자·특수문자를 포함해 8~128자로 입력해 주세요.',
       });
       passwordInput.current?.focus();
       return;
     }
-    if (!passwordsMatch) {
+    if (confirmationLengthError || !passwordsMatch) {
       setFieldError({
         field: 'passwordConfirmation',
-        message: '비밀번호와 비밀번호 확인이 일치하지 않습니다.',
+        message: confirmationLengthError ?? '비밀번호와 비밀번호 확인이 일치하지 않습니다.',
       });
       confirmationInput.current?.focus();
       return;
@@ -146,7 +155,9 @@ export function SignupForm() {
         label="비밀번호"
         inputRef={passwordInput}
         value={password}
-        error={fieldError?.field === 'password' ? fieldError.message : undefined}
+        error={
+          passwordLengthError ?? (fieldError?.field === 'password' ? fieldError.message : undefined)
+        }
         onChangeText={(value) => {
           setPassword(value);
           clearFieldError('password');
@@ -154,7 +165,6 @@ export function SignupForm() {
         }}
         password
         required
-        maxLength={128}
         placeholder="비밀번호를 입력해주세요"
         description={
           <View style={styles.ruleList}>
@@ -178,17 +188,21 @@ export function SignupForm() {
         label="비밀번호 확인"
         inputRef={confirmationInput}
         value={confirmation}
-        error={fieldError?.field === 'passwordConfirmation' ? fieldError.message : undefined}
+        error={
+          confirmationLengthError ??
+          (fieldError?.field === 'passwordConfirmation' ? fieldError.message : undefined)
+        }
         onChangeText={(value) => {
           setConfirmation(value);
           clearFieldError('passwordConfirmation');
         }}
         password
         required
-        maxLength={128}
         placeholder="비밀번호를 다시 입력해주세요"
         description={
-          confirmation && fieldError?.field !== 'passwordConfirmation' ? (
+          confirmation &&
+          !confirmationLengthError &&
+          fieldError?.field !== 'passwordConfirmation' ? (
             <Text
               accessibilityLiveRegion="polite"
               style={passwordsMatch ? styles.ruleMet : styles.error}
