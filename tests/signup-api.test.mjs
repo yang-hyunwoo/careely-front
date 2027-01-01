@@ -12,8 +12,8 @@ const request = {
 };
 
 for (const [platform, register, expectedPath] of [
-  ['web', registerWeb, '/api/auth/register'],
-  ['app', registerApp, 'http://10.0.2.2:8080/api/auth/register'],
+  ['web', registerWeb, '/api/auth/v1/register'],
+  ['app', registerApp, 'http://10.0.2.2:8080/api/auth/v1/register'],
 ]) {
   test(`${platform}: 가입 요청에 임의 동의 버전을 추가하지 않고 서버 오류를 전달한다`, async () => {
     const originalFetch = globalThis.fetch;

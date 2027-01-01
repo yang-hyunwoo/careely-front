@@ -16,7 +16,7 @@ export function useProfileReadiness(signedIn: boolean, revision: number) {
     if (!signedIn) return;
     return startProfileReadinessPolling(
       (signal) =>
-        authenticatedWebRequest<{ ready: boolean }>('/api/members/me/profile-readiness', {
+        authenticatedWebRequest<{ ready: boolean }>('/api/members/v1/me/profile-readiness', {
           signal,
         }),
       (status) => setResult({ revision, status }),

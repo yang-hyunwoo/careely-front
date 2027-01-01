@@ -40,8 +40,8 @@ test('진행 중인 복구 응답이 새 로그인 쿠키를 덮어쓰지 않는
   const calls = [];
   let cookie = 'old-session';
   t.mock.method(globalThis, 'fetch', async (path) => {
-    if (path === '/api/auth/csrf') return success({ token: 'csrf', headerName: 'X-XSRF-TOKEN' });
-    if (path === '/api/auth/web/refresh') {
+    if (path === '/api/auth/v1/csrf') return success({ token: 'csrf', headerName: 'X-XSRF-TOKEN' });
+    if (path === '/api/auth/v1/web/refresh') {
       calls.push('refresh started');
       refreshStarted.resolve();
       await finishRefresh.promise;
@@ -49,7 +49,7 @@ test('진행 중인 복구 응답이 새 로그인 쿠키를 덮어쓰지 않는
       calls.push('refresh cookie saved');
       return success({ accessToken: 'old-access', tokenType: 'Bearer' });
     }
-    assert.equal(path, '/api/auth/web/login');
+    assert.equal(path, '/api/auth/v1/web/login');
     calls.push('login cookie saved');
     cookie = 'new-session';
     return success({ accessToken: 'new-access', tokenType: 'Bearer' });
@@ -77,8 +77,8 @@ test('두 웹 탭의 Refresh Token 회전을 직렬화한다', async () => {
   let active = 0;
   let maxActive = 0;
   globalThis.fetch = async (path) => {
-    if (path === '/api/auth/csrf') return success({ token: 'csrf', headerName: 'X-XSRF-TOKEN' });
-    assert.equal(path, '/api/auth/web/refresh');
+    if (path === '/api/auth/v1/csrf') return success({ token: 'csrf', headerName: 'X-XSRF-TOKEN' });
+    assert.equal(path, '/api/auth/v1/web/refresh');
     const sentCookie = cookie;
     active++;
     maxActive = Math.max(maxActive, active);
@@ -109,11 +109,11 @@ test('무효화된 웹 세션은 자동 재발급으로 복원하지 않는다',
   const unsubscribe = useWebSession.subscribe((state) => accessChanges.push(state.accessToken));
   let refreshCalls = 0;
   globalThis.fetch = async (path) => {
-    if (path === '/api/auth/csrf') return success({ token: 'csrf', headerName: 'X-XSRF-TOKEN' });
-    if (path === '/api/auth/web/login') {
+    if (path === '/api/auth/v1/csrf') return success({ token: 'csrf', headerName: 'X-XSRF-TOKEN' });
+    if (path === '/api/auth/v1/web/login') {
       return success({ accessToken: 'access-1', tokenType: 'Bearer' });
     }
-    if (path === '/api/auth/web/refresh') {
+    if (path === '/api/auth/v1/web/refresh') {
       refreshCalls++;
       return unauthorized();
     }
@@ -142,8 +142,8 @@ test('초기 세션 복구는 중복 요청을 합치고 연결 실패 후 재�
   useWebSession.setState(useWebSession.getInitialState(), true);
   let refreshCalls = 0;
   t.mock.method(globalThis, 'fetch', async (path) => {
-    if (path === '/api/auth/csrf') return success({ token: 'csrf', headerName: 'X-XSRF-TOKEN' });
-    assert.equal(path, '/api/auth/web/refresh');
+    if (path === '/api/auth/v1/csrf') return success({ token: 'csrf', headerName: 'X-XSRF-TOKEN' });
+    assert.equal(path, '/api/auth/v1/web/refresh');
     if (++refreshCalls === 1) throw new TypeError('네트워크 연결 실패');
     return success({ accessToken: 'restored', tokenType: 'Bearer' });
   });

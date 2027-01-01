@@ -8,7 +8,7 @@ let refreshPromise: Promise<string> | null = null;
 let restorePromise: Promise<void> | null = null;
 
 async function csrfHeader(): Promise<Record<string, string>> {
-  const csrf = await apiRequest<{ token: string; headerName: string }>('/api/auth/csrf');
+  const csrf = await apiRequest<{ token: string; headerName: string }>('/api/auth/v1/csrf');
   if (csrf.headerName !== 'X-XSRF-TOKEN' || !csrf.token) {
     throw new Error('보안 정보를 확인하지 못했습니다. 다시 시도해 주세요.');
   }
@@ -17,7 +17,7 @@ async function csrfHeader(): Promise<Record<string, string>> {
 
 export async function loginWeb(request: LoginRequestDto): Promise<void> {
   await withWebSessionCookieLock(async () => {
-    const token = await apiRequest<WebTokenDto>('/api/auth/web/login', {
+    const token = await apiRequest<WebTokenDto>('/api/auth/v1/web/login', {
       method: 'POST',
       headers: await csrfHeader(),
       body: JSON.stringify(request),
@@ -67,7 +67,7 @@ export function refreshWeb(): Promise<string> {
         throw new Error('인증 상태가 변경됐습니다.');
       }
       try {
-        const token = await apiRequest<WebTokenDto>('/api/auth/web/refresh', {
+        const token = await apiRequest<WebTokenDto>('/api/auth/v1/web/refresh', {
           method: 'POST',
           headers: await csrfHeader(),
         });
